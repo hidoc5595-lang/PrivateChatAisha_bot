@@ -389,7 +389,7 @@ def main() -> None:
     )
 
     logger.info("Starting @PrivateChatAisha_bot polling...")    
-        start_health_server()
+    start_health_server()
 
     app.run_polling(drop_pending_updates=True)
 
