@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import logging
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 
 from pymongo import MongoClient
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -25,7 +28,20 @@ def get_env(name: str, default: str | None = None) -> str:
     if value is None or value.strip() == "":
         raise RuntimeError(f"Missing required environment variable: {name}")
     return value.strip()
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
 
+    def log_message(self, format, *args):
+        pass
+
+def start_health_server():
+    port = int(os.environ.get("PORT", "10000"))
+    server = HTTPServer(("0.0.0.0", port), _HealthHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    
 
 BOT_TOKEN = get_env("BOT_TOKEN")
 ADMIN_ID = int(get_env("ADMIN_ID"))
@@ -372,7 +388,9 @@ def main() -> None:
         )
     )
 
-    logger.info("Starting @PrivateChatAisha_bot polling...")
+    logger.info("Starting @PrivateChatAisha_bot polling...")    
+        start_health_server()
+
     app.run_polling(drop_pending_updates=True)
 
 
